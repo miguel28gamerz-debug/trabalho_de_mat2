@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>A Aplicação dos Logaritmos na Vida Cotidiana</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   TOKENS
+   ============================================================ */
+:root{
+  --black:#04060b;
+  --panel:#0b0f18;
+  --panel-2:#0e1626;
+  --line:#1a2338;
+  --line-soft:#121a2c;
+  --electric:#3d6bff;
+  --electric-soft:#7d9cff;
+  --cyan:#2fe6cf;
+  --cyan-soft:#9df5e9;
+  --white:#eef2fb;
+  --muted:#8492b3;
+  --muted-2:#4d5b7c;
+
+  --font-display:'Space Grotesk','Segoe UI',system-ui,-apple-system,sans-serif;
+  --font-mono:'IBM Plex Mono','SFMono-Regular',Consolas,'Liberation Mono',monospace;
+
+  --ease-out:cubic-bezier(.16,.8,.24,1);
+  --ease-pop:cubic-bezier(.34,1.56,.64,1);
+  --ease-soft:cubic-bezier(.19,1,.22,1);
+
+  --fs-eyebrow:clamp(.72rem,1vw,.92rem);
+  --fs-title:clamp(1.5rem,3.1vw,2.9rem);
+  --fs-cover:clamp(2.1rem,5.6vw,5.4rem);
+  --fs-mega:clamp(2.6rem,7.4vw,6.4rem);
+  --fs-formula:clamp(1.3rem,2.9vw,2.4rem);
+  --fs-body:clamp(.85rem,1.15vw,1.05rem);
+  --fs-caption:clamp(.85rem,1.2vw,1.1rem);
+  --fs-label:clamp(.68rem,.9vw,.82rem);
+}
+
+*{box-sizing:border-box;}
+html,body{
+  height:100%;
+  margin:0;
+  background:var(--black);
+  color:var(--white);
+  font-family:var(--font-mono);
+  overflow:hidden;
+  -webkit-user-select:none;
+  user-select:none;
+}
+body{
+  position:relative;
+  width:100vw;
+  height:100vh;
+}
+
+@media (prefers-reduced-motion: reduce){
+  *{animation-duration:.001ms !important; transition-duration:.001ms !important;}
+}
+
+/* ============================================================
+   AMBIENT BACKGROUND
+   ============================================================ */
+#bg-vignette{
+  position:fixed; inset:0; z-index:0; pointer-events:none;
+  background:
+    radial-gradient(ellipse 90% 70% at 50% 0%, rgba(61,107,255,.10), transparent 60%),
+    radial-gradient(ellipse 80% 60% at 100% 100%, rgba(47,230,207,.06), transparent 60%),
+    radial-gradient(ellipse 120% 120% at 50% 50%, transparent 40%, rgba(0,0,0,.55) 100%);
+}
+#bg-grid{
+  position:fixed; inset:0; z-index:0; pointer-events:none;
+  background-image: radial-gradient(var(--line-soft) 1px, transparent 1.4px);
+  background-size:46px 46px;
+  opacity:.55;
+}
+#bg-particles{position:fixed; inset:0; z-index:0; pointer-events:none;}
+.particle{
+  position:absolute; border-radius:50%;
+  animation:float ease-in-out infinite alternate;
+}
+@keyframes float{
+  from{transform:translateY(0);}
+  to{transform:translateY(-18px);}
+}
+
+/* ============================================================
+   DECK / SLIDE MECHANICS
+   ============================================================ */
+#deck{position:fixed; inset:0; z-index:2;}
+.slide{
+  position:absolute; inset:0;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  padding:6vh 8vw;
+  opacity:0; pointer-events:none;
+  transform:translateX(var(--dir,40px));
+  transition:opacity .68s var(--ease-out), transform .68s var(--ease-out);
+  overflow:hidden;
+}
+.slide.active{
+  opacity:1; transform:translateX(0);
+  pointer-events:auto; z-index:3;
+}
+.slide-inner{
+  position:relative; width:100%; max-width:1180px; height:100%;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  text-align:center;
+}
+
+/* generic reveal primitives */
+[data-t]{ }
+.reveal{opacity:0; transform:translateY(16px); transition:opacity .7s var(--ease-soft), transform .7s var(--ease-soft);}
+.reveal.show{opacity:1; transform:translateY(0);}
+.reveal-scale{opacity:0; transform:translateY(10px) scale(.93); transition:opacity .6s var(--ease-soft), transform .6s var(--ease-soft);}
+.reveal-scale.show{opacity:1; transform:translateY(0) scale(1);}
+.reveal-x{opacity:0; transform:translateX(-20px); transition:opacity .6s ease, transform .6s var(--ease-soft);}
+.reveal-x.show{opacity:1; transform:translateX(0);}
+.reveal-fade{opacity:0; transition:opacity .9s ease;}
+.reveal-fade.show{opacity:1;}
+.reveal-pop{opacity:0; transform:scale(.72); transition:opacity .5s ease, transform .6s var(--ease-pop);}
+.reveal-pop.show{opacity:1; transform:scale(1);}
+.reveal-y{transform:scaleY(.25); transform-origin:50% 100%; transition:transform 1.8s var(--ease-out);}
+.reveal-y.show{transform:scaleY(1);}
+
+[data-draw]{stroke-dasharray:1; stroke-dashoffset:1;}
+
+/* eyebrow / titles / captions (shared) */
+.eyebrow{
+  font-family:var(--font-mono); font-size:var(--fs-eyebrow); letter-spacing:.32em;
+  text-transform:uppercase; color:var(--muted); font-weight:500; margin:0 0 1.4rem 0;
+}
+.title{
+  font-family:var(--font-display); font-size:var(--fs-title); font-weight:600;
+  letter-spacing:-.01em; line-height:1.08; text-transform:uppercase; color:var(--white);
+  margin:0 0 3rem 0; max-width:920px;
+}
+.caption{
+  font-family:var(--font-mono); font-size:var(--fs-caption); color:var(--muted);
+  margin-top:2.4rem; font-weight:400; letter-spacing:.01em; max-width:640px;
+}
+.mega{
+  font-family:var(--font-display); font-size:var(--fs-mega); font-weight:700;
+  line-height:1; margin:0; letter-spacing:-.01em;
+}
+.sub-label{
+  font-family:var(--font-mono); font-size:var(--fs-label); letter-spacing:.34em;
+  text-transform:uppercase; color:var(--muted); margin-top:.9rem;
+}
+.cyan-text{color:var(--cyan);}
+.electric-text{color:var(--electric-soft);}
+
+/* ============================================================
+   CHROME
+   ============================================================ */
+#chrome{position:fixed; inset:0; z-index:20; pointer-events:none;}
+#fsBtn{
+  position:absolute; top:2.4vh; right:2.4vw; pointer-events:auto;
+  width:38px; height:38px; border-radius:50%;
+  background:rgba(14,20,34,.5); border:1px solid var(--line);
+  color:var(--muted); font-size:16px; cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  opacity:.32; transition:opacity .3s ease, border-color .3s ease, color .3s ease;
+  backdrop-filter:blur(6px);
+}
+#fsBtn:hover{opacity:1; border-color:var(--electric); color:var(--cyan);}
+#fsBtn:focus-visible{outline:2px solid var(--cyan); outline-offset:2px;}
+
+#navPill{
+  position:absolute; bottom:2.6vh; left:50%; transform:translateX(-50%);
+  pointer-events:auto;
+  display:flex; align-items:center; gap:.9rem;
+  padding:.5rem 1.1rem; border-radius:999px;
+  background:rgba(11,15,24,.55); border:1px solid var(--line);
+  opacity:.28; transition:opacity .3s ease;
+  backdrop-filter:blur(8px);
+}
+#navPill:hover{opacity:.95;}
+#navPill button{
+  background:none; border:none; color:var(--muted); font-size:15px; cursor:pointer;
+  width:22px; height:22px; display:flex; align-items:center; justify-content:center;
+  transition:color .25s ease;
+}
+#navPill button:hover{color:var(--cyan);}
+#navPill button:disabled{opacity:.25; cursor:default;}
+#navPill button:focus-visible{outline:2px solid var(--cyan); outline-offset:2px;}
+#counter{
+  font-family:var(--font-mono); font-size:.72rem; letter-spacing:.14em; color:var(--muted-2); min-width:52px; text-align:center;
+}
+
+.hint{
+  position:absolute; bottom:8vh; left:50%; transform:translateX(-50%);
+  font-family:var(--font-mono); font-size:.75rem; letter-spacing:.18em; color:var(--muted-2);
+  text-transform:uppercase; animation:pulse 2.4s ease-in-out infinite;
+}
+@keyframes pulse{0%,100%{opacity:.35;}50%{opacity:.85;}}
+
+/* ============================================================
+   SLIDE 1 — COVER
+   ============================================================ */
+.cover-bg{position:absolute; inset:0; z-index:0;}
+.cover-curves{position:absolute; inset:0; width:100%; height:100%;}
+.curve-exp{fill:none; stroke:var(--electric); stroke-width:2.2; opacity:.35;}
+.curve-log{fill:none; stroke:var(--cyan); stroke-width:2.2; opacity:.3;}
+.cover-symbols span{
+  position:absolute; font-family:var(--font-mono); color:var(--muted-2);
+  font-size:clamp(1rem,2vw,1.6rem); opacity:.4;
+}
+.cover-content{position:relative; z-index:1;}
+.cover-title{margin:0 0 1.6rem 0; display:flex; flex-direction:column; gap:.2rem;}
+.cover-title span{
+  display:block; font-family:var(--font-display); font-weight:700;
+  font-size:var(--fs-cover); line-height:1.05; letter-spacing:-.015em; text-transform:uppercase;
+}
+.cover-sub{
+  font-family:var(--font-mono); font-size:clamp(.85rem,1.3vw,1.15rem); color:var(--muted);
+  letter-spacing:.06em;
+}
+
+/* ============================================================
+   SLIDE 2 — INTRODUÇÃO
+   ============================================================ */
+.question{
+  font-family:var(--font-display); font-weight:500; font-size:clamp(1.3rem,2.6vw,2.2rem);
+  color:var(--white); margin:0 0 2.6rem 0;
+}
+.seq-row{display:flex; align-items:center; justify-content:center; gap:.5rem; flex-wrap:wrap; margin-bottom:2.6rem;}
+.seq-num{
+  font-family:var(--font-mono); font-weight:600; font-size:clamp(1.1rem,2.1vw,1.9rem); color:var(--electric-soft);
+  min-width:1.4em; text-align:center;
+}
+.seq-arrow{color:var(--muted-2); font-size:1rem;}
+.morph-wrap{position:relative; width:100%; min-height:clamp(3.4rem,7vw,5.5rem); display:flex; align-items:center; justify-content:center;}
+.morph-eq{
+  position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  font-family:var(--font-mono); font-weight:600; font-size:var(--fs-formula); color:var(--white);
+}
+.morph-b{color:var(--cyan);}
+
+/* ============================================================
+   SLIDE 3 — ESCALAS
+   ============================================================ */
+.grow-row{
+  display:flex; align-items:flex-end; justify-content:center; gap:.5vw;
+  height:22vh; width:100%; max-width:900px; margin-bottom:3vh;
+}
+.grow-bar{
+  flex:1; max-width:52px; height:var(--h); background:linear-gradient(180deg, var(--electric), var(--cyan));
+  border-radius:3px 3px 0 0; position:relative; opacity:0; transform:scaleY(0); transform-origin:bottom;
+  transition:opacity .55s var(--ease-out), transform .55s var(--ease-out);
+}
+.grow-bar.show{opacity:1; transform:scaleY(1);}
+.grow-bar span{
+  position:absolute; top:-1.5em; left:50%; transform:translateX(-50%);
+  font-size:clamp(.55rem,.85vw,.75rem); color:var(--muted); white-space:nowrap;
+}
+.scale-compare{width:100%; max-width:900px; display:flex; flex-direction:column; gap:1.6vh;}
+.scale-row{display:flex; flex-direction:column; gap:.4rem; align-items:flex-start; width:100%;}
+.scale-label{font-family:var(--font-mono); font-size:var(--fs-label); letter-spacing:.28em; color:var(--muted); text-transform:uppercase; margin:0;}
+.scale-line{width:100%; height:34px; overflow:visible;}
+.axis-line{stroke:var(--line); stroke-width:2;}
+.scale-dot{fill:var(--electric);}
+.scale-dot.cyan{fill:var(--cyan);}
+
+/* ============================================================
+   SLIDE 4 / 11 — REDE DE APLICAÇÕES
+   ============================================================ */
+.net-wrap{position:relative; width:min(58vh,58vw); aspect-ratio:1/1; margin:0 auto;}
+.net-svg{position:absolute; inset:0; width:100%; height:100%; overflow:visible;}
+.net-line{stroke:var(--line); stroke:url(#lineGrad); stroke-width:1.4; opacity:.7;}
+.net-center{
+  position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+  font-family:var(--font-display); font-weight:700; font-size:clamp(1rem,2.3vw,1.6rem);
+  color:var(--white); letter-spacing:.02em; text-align:center; white-space:nowrap;
+  background:var(--black); padding:.5em 1em; border:1px solid var(--electric); border-radius:999px;
+}
+.net-node{
+  position:absolute; transform:translate(-50%,-50%); display:flex; flex-direction:column;
+  align-items:center; gap:.35rem; text-align:center;
+}
+.net-node--tl{top:14%; left:14%;} .net-node--tr{top:14%; left:86%;}
+.net-node--bl{top:86%; left:14%;} .net-node--br{top:86%; left:86%;}
+.net-emoji{font-size:clamp(1.3rem,2.6vw,2rem);}
+.net-label{font-family:var(--font-mono); font-size:var(--fs-label); letter-spacing:.18em; color:var(--muted);}
+
+/* ============================================================
+   SLIDE 5 — ÁUDIO
+   ============================================================ */
+.wave-wrap{width:100%; max-width:820px; margin-bottom:2vh;}
+.wave-svg{width:100%; height:auto; overflow:visible;}
+.wave-path{fill:none; stroke:var(--cyan); stroke-width:2.4; stroke-linecap:round;}
+.db-row{display:flex; align-items:center; justify-content:center; gap:clamp(1.2rem,3vw,3rem); margin-bottom:2.2rem;}
+.db-tick{font-family:var(--font-mono); font-weight:600; font-size:clamp(1rem,1.9vw,1.6rem); color:var(--electric-soft);}
+.db-tick small{display:block; font-size:.5em; color:var(--muted); letter-spacing:.2em; font-weight:400; margin-top:.2em;}
+.db-label-wrap{display:flex; flex-direction:column; align-items:center;}
+
+/* ============================================================
+   SLIDE 6 — CIÊNCIA
+   ============================================================ */
+.science-grid{
+  display:grid; grid-template-columns:1fr 1fr; gap:6vw; width:100%; max-width:1080px;
+  align-items:start;
+}
+.science-col{display:flex; flex-direction:column; align-items:center; text-align:center;}
+.col-label{font-family:var(--font-mono); font-size:var(--fs-label); letter-spacing:.3em; text-transform:uppercase; color:var(--muted); margin:0 0 1.4rem 0;}
+.mag-row{display:flex; align-items:center; gap:1rem; margin-bottom:1rem;}
+.mag-num{font-family:var(--font-display); font-weight:700; font-size:clamp(2rem,4.6vw,3.6rem); color:var(--white);}
+.mag-num--big{color:var(--electric-soft);}
+.mag-vs{font-family:var(--font-mono); color:var(--muted-2); font-size:.9rem;}
+.seismic{width:80%; max-width:260px; height:auto; margin-bottom:1.2rem;}
+.seismic path{fill:none; stroke-width:1.8;}
+.seismic .s6{stroke:var(--muted);}
+.seismic .s7{stroke:var(--electric-soft);}
+.energy-line{font-family:var(--font-display); font-weight:700; font-size:clamp(1.5rem,2.9vw,2.3rem); color:var(--cyan); margin:0;}
+.micro-note{font-family:var(--font-mono); font-size:.78rem; color:var(--muted-2); margin-top:.6rem;}
+.formula{font-family:var(--font-mono); font-weight:600; font-size:clamp(1.2rem,2.4vw,1.9rem); color:var(--white); margin:0 0 1.4rem 0;}
+.ph-bar-wrap{width:100%; max-width:320px; position:relative; margin-top:.5rem;}
+.ph-bar{height:10px; border-radius:6px; background:linear-gradient(90deg, var(--electric), var(--white) 50%, var(--cyan));}
+.ph-ticks{display:flex; justify-content:space-between; font-family:var(--font-mono); font-size:.7rem; color:var(--muted); margin-top:.4rem;}
+.ph-marker{
+  position:absolute; top:-1.6rem; transform:translateX(-50%);
+  font-family:var(--font-mono); font-size:.68rem; color:var(--muted); white-space:nowrap;
+}
+.ph-marker::after{content:''; position:absolute; top:1.55rem; left:50%; width:1px; height:8px; background:var(--muted-2);}
+
+/* ============================================================
+   SLIDE 7 — FINANÇAS
+   ============================================================ */
+.money-stage{position:relative; width:100%; max-width:640px; height:26vh; margin-bottom:2rem;}
+.growth-curve{position:absolute; inset:0; width:100%; height:100%; overflow:visible;}
+.growth-curve path{fill:none; stroke:var(--electric); stroke-width:2; opacity:.55;}
+.money-stack{display:flex; align-items:center; justify-content:center; gap:1.4rem; flex-wrap:wrap; position:relative; z-index:1; height:100%;}
+.money-step{font-family:var(--font-display); font-weight:700; font-size:clamp(1.1rem,2.3vw,1.9rem); color:var(--white); background:var(--panel); border:1px solid var(--line); padding:.5em 1em; border-radius:10px;}
+.money-step:last-child{color:var(--cyan); border-color:var(--cyan);}
+.tag{font-family:var(--font-mono); letter-spacing:.28em; font-size:var(--fs-label); text-transform:uppercase; color:var(--electric-soft); margin:0 0 1rem 0;}
+.teaser{font-family:var(--font-mono); font-size:1.3rem; color:var(--muted-2); margin-top:1.6rem;}
+
+/* ============================================================
+   SLIDE 8 — CÁLCULO
+   ============================================================ */
+.problem{font-family:var(--font-mono); color:var(--muted); font-size:var(--fs-body); max-width:520px; margin:0 0 3rem 0;}
+.calc-layout{display:flex; align-items:center; justify-content:center; gap:6vw; width:100%; max-width:980px;}
+.calc-main{flex:1.3;}
+.eq-stack{position:relative; height:clamp(3.4rem,7vw,5.5rem); width:100%;}
+.eq-line{
+  position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  font-family:var(--font-mono); font-weight:600; font-size:var(--fs-formula); color:var(--white);
+}
+.eq-result{
+  position:absolute; inset:0; display:flex; align-items:center; justify-content:center; gap:.4em;
+  font-family:var(--font-display); font-weight:700; font-size:clamp(2rem,4.6vw,3.6rem); color:var(--cyan);
+}
+.calc-side{flex:1; display:flex; flex-direction:column; gap:.9rem; align-items:flex-start;}
+.timeline-item{
+  display:flex; align-items:center; gap:.9rem; font-family:var(--font-mono); font-size:.85rem;
+  border-left:2px solid var(--line); padding-left:.9rem;
+}
+.timeline-item span{color:var(--muted); min-width:3.6em;}
+.timeline-item b{color:var(--white); font-weight:600;}
+
+/* ============================================================
+   SLIDE 9 — VANTAGENS
+   ============================================================ */
+.adv-grid{display:flex; gap:2.4vw; width:100%; max-width:1080px; justify-content:center; flex-wrap:wrap;}
+.adv-card{
+  flex:1; min-width:220px; max-width:320px; text-align:left; padding:1.8rem 1.6rem;
+  border:1px solid var(--line); border-radius:14px; background:linear-gradient(180deg, var(--panel), transparent);
+}
+.adv-num{font-family:var(--font-mono); color:var(--muted-2); font-size:.8rem; letter-spacing:.2em;}
+.adv-title{font-family:var(--font-display); font-weight:700; font-size:clamp(1.2rem,2vw,1.6rem); color:var(--cyan); margin:.5rem 0;}
+.adv-sub{font-family:var(--font-mono); font-size:.82rem; color:var(--muted); margin:0;}
+.compress-visual{position:relative; height:2.6em; margin-top:1rem; display:flex; align-items:center; justify-content:center;}
+.compress-visual span{position:absolute; font-family:var(--font-display); font-weight:700;}
+.big-n{font-size:1.2rem; color:var(--muted-2); opacity:0; transform:scale(1.3); transition:opacity .5s ease, transform .8s var(--ease-out);}
+.big-n.show{opacity:1; transform:scale(1);}
+.small-n{font-size:1.8rem; color:var(--cyan); opacity:0; transform:scale(.5); transition:opacity .5s ease, transform .55s var(--ease-pop);}
+.small-n.show{opacity:1; transform:scale(1);}
+
+/* ============================================================
+   SLIDE 10 — DESAFIO
+   ============================================================ */
+.challenge-stack{position:relative; width:100%; min-height:14vh; display:flex; align-items:center; justify-content:center;}
+.challenge-a, .challenge-b{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.6rem;}
+.mag-compare{font-family:var(--font-display); font-weight:700; font-size:clamp(2rem,4.4vw,3.4rem); color:var(--white);}
+.mag-compare .arrow{color:var(--muted-2); margin:0 .3em;}
+.plus-one{font-family:var(--font-mono); color:var(--muted); font-size:1rem; letter-spacing:.1em;}
+.shock-rings{position:absolute; width:1px; height:1px; top:44%; left:50%; z-index:0;}
+.ring{
+  position:absolute; top:0; left:0; width:40px; height:40px; margin:-20px 0 0 -20px;
+  border:1px solid var(--electric); border-radius:50%; opacity:0;
+}
+.shock-rings.show .ring{animation:ringOut 1.8s var(--ease-out) forwards;}
+.shock-rings.show .ring2{animation-delay:.3s; border-color:var(--cyan);}
+@keyframes ringOut{
+  0%{opacity:.6; transform:scale(.3);}
+  100%{opacity:0; transform:scale(6);}
+}
+
+/* ============================================================
+   SLIDE 11 — CONCLUSÃO
+   ============================================================ */
+.outro-line{font-family:var(--font-mono); color:var(--muted); font-size:var(--fs-caption); max-width:560px; margin:2.2rem auto 0;}
+.thanks{font-family:var(--font-display); font-weight:700; font-size:clamp(1.6rem,3.4vw,2.6rem); margin-top:2.4rem; color:var(--white);}
+
+/* ============================================================
+   RESPONSIVE SAFETY
+   ============================================================ */
+@media (max-height:560px){
+  .title{margin-bottom:1.4rem;}
+  .caption{margin-top:1.2rem;}
+}
+</style>
+</head>
+<body>
+
+<div id="bg-vignette"></div>
+<div id="bg-grid"></div>
+<div id="bg-particles"></div>
+
+<div id="deck">
+
+  <!-- ============================================================ SLIDE 1 — CAPA ============================================================ -->
+  <section class="slide" id="slide-1" data-index="1">
+    <div class="cover-bg reveal-fade" data-t="0">
+      <svg class="cover-curves" viewBox="0 0 1000 600" preserveAspectRatio="none">
+        <path class="curve-exp" data-draw data-draw-dur="2200" data-t="300"
+          d="M 40 560 C 320 560 560 520 660 400 C 760 280 800 140 960 40" />
+        <path class="curve-log" data-draw data-draw-dur="2200" data-t="500"
+          d="M 40 560 C 120 300 200 140 380 80 C 560 20 760 40 960 60" />
+      </svg>
+      <div class="cover-symbols">
+        <span style="top:12%;left:8%">log</span>
+        <span style="top:80%;left:11%">π</span>
+        <span style="top:18%;left:88%">dB</span>
+        <span style="top:72%;left:87%">pH</span>
+        <span style="top:46%;left:5%">Σ</span>
+        <span style="top:86%;left:58%">R$</span>
+        <span style="top:9%;left:52%">ln</span>
+      </div>
+    </div>
+    <div class="cover-content">
+      <p class="eyebrow reveal" data-t="1350">Matemática aplicada</p>
+      <h1 class="cover-title">
+        <span class="reveal-x" data-t="1550">A aplicação dos logaritmos</span>
+        <span class="reveal-x cyan-text" data-t="1800">na vida cotidiana</span>
+      </h1>
+      <p class="cover-sub reveal" data-t="2250">Quando a matemática ajuda a entender o mundo</p>
+    </div>
+    <p class="hint reveal" data-t="3000">clique para continuar →</p>
+  </section>
+
+  <!-- ============================================================ SLIDE 2 — INTRODUÇÃO ============================================================ -->
+  <section class="slide" id="slide-2" data-index="2">
+    <div class="slide-inner">
+      <p class="eyebrow reveal" data-t="0">Logaritmo</p>
+      <h2 class="question reveal" data-t="150">&ldquo;Quantas vezes precisamos multiplicar?&rdquo;</h2>
+      <div class="seq-row">
+        <span class="seq-num reveal-scale" data-t="500">2</span>
+        <span class="seq-arrow reveal-fade" data-t="650">→</span>
+        <span class="seq-num reveal-scale" data-t="700">4</span>
+        <span class="seq-arrow reveal-fade" data-t="850">→</span>
+        <span class="seq-num reveal-scale" data-t="900">8</span>
+        <span class="seq-arrow reveal-fade" data-t="1050">→</span>
+        <span class="seq-num reveal-scale" data-t="1100">16</span>
+        <span class="seq-arrow reveal-fade" data-t="1250">→</span>
+        <span class="seq-num reveal-scale" data-t="1300">32</span>
+        <span class="seq-arrow reveal-fade" data-t="1450">→</span>
+        <span class="seq-num reveal-scale" data-t="1500">64</span>
+      </div>
+      <div class="morph-wrap">
+        <div class="morph-eq morph-a reveal-scale" data-t="2150" data-t-out="2850">2³ = 8</div>
+        <div class="morph-eq morph-b reveal-scale" data-t="3000">log₂(8) = 3</div>
+      </div>
+      <p class="caption reveal" data-t="3600">O logaritmo encontra o expoente.</p>
+    </div>
+  </section>
+
+  <!-- ============================================================ SLIDE 3 — GRANDES ESCALAS ============================================================ -->
+  <section class="slide" id="slide-3" data-index="3">
+    <div class="slide-inner">
+      <h2 class="title reveal" data-t="0">Quando os números ficam gigantes</h2>
+      <div class="grow-row">
+        <div class="grow-bar" data-t="250" style="--h:8%"><span>1</span></div>
+        <div class="grow-bar" data-t="330" style="--h:17%"><span>2</span></div>
+        <div class="grow-bar" data-t="410" style="--h:26%"><span>4</span></div>
+        <div class="grow-bar" data-t="490" style="--h:36%"><span>8</span></div>
+        <div class="grow-bar" data-t="570" style="--h:45%"><span>16</span></div>
+        <div class="grow-bar" data-t="650" style="--h:54%"><span>32</span></div>
+        <div class="grow-bar" data-t="730" style="--h:63%"><span>64</span></div>
+        <div class="grow-bar" data-t="810" style="--h:72%"><span>128</span></div>
+        <div class="grow-bar" data-t="890" style="--h:82%"><span>256</span></div>
+        <div class="grow-bar" data-t="970" style="--h:91%"><span>512</span></div>
+        <div class="grow-bar" data-t="1050" style="--h:100%"><span>1024</span></div>
+      </div>
+      <div class="scale-compare">
+        <div class="scale-row">
+          <p class="scale-label reveal" data-t="2000">Escala linear</p>
+          <svg class="scale-line" viewBox="0 0 1000 40" preserveAspectRatio="none">
+            <line class="axis-line" x1="20" y1="20" x2="980" y2="20"/>
+            <circle class="scale-dot reveal-fade" data-t="2150" cx="21"  cy="20" r="5"/>
+            <circle class="scale-dot reveal-fade" data-t="2170" cx="22"  cy="20" r="5"/>
+            <circle class="scale-dot reveal-fade" data-t="2190" cx="24"  cy="20" r="5"/>
+            <circle class="scale-dot reveal-fade" data-t="2210" cx="28"  cy="20" r="5"/>
+            <circle class="scale-dot reveal-fade" data-t="2230" cx="35"  cy="20" r="5"/>
+            <circle class="scale-dot reveal-fade" data-t="2250" cx="50"  cy="20" r="5"/>
+            <circle class="scale-dot reveal-fade" data-t="2270" cx="80"  cy="20" r="5"/>
+            <circle class="scale-dot reveal-fade" data-t="2290" cx="140" cy="20" r="5"/>
+            <circle class="scale-dot reveal-fade" data-t="2310" cx="260" cy="20" r="5"/>
+            <circle class="scale-dot reveal-fade" data-t="2330" cx="500" cy="20" r="5"/>
+            <circle class="scale-dot reveal-fade" data-t="2350" cx="980" cy="20" r="5"/>
+          </svg>
+        </div>
+        <div class="scale-row">
+          <p class="scale-label reveal" data-t="2750">Escala logarítmica</p>
+          <svg class="scale-line" viewBox="0 0 1000 40" preserveAspectRatio="none">
+            <line class="axis-line" x1="20" y1="20" x2="980" y2="20"/>
+            <circle class="scale-dot cyan reveal-fade" data-t="2900" cx="20"  cy="20" r="5"/>
+            <circle class="scale-dot cyan reveal-fade" data-t="2920" cx="116" cy="20" r="5"/>
+            <circle class="scale-dot cyan reveal-fade" data-t="2940" cx="212" cy="20" r="5"/>
+            <circle class="scale-dot cyan reveal-fade" data-t="2960" cx="308" cy="20" r="5"/>
+            <circle class="scale-dot cyan reveal-fade" data-t="2980" cx="404" cy="20" r="5"/>
+            <circle class="scale-dot cyan reveal-fade" data-t="3000" cx="500" cy="20" r="5"/>
+            <circle class="scale-dot cyan reveal-fade" data-t="3020" cx="596" cy="20" r="5"/>
+            <circle class="scale-dot cyan reveal-fade" data-t="3040" cx="692" cy="20" r="5"/>
+            <circle class="scale-dot cyan reveal-fade" data-t="3060" cx="788" cy="20" r="5"/>
+            <circle class="scale-dot cyan reveal-fade" data-t="3080" cx="884" cy="20" r="5"/>
+            <circle class="scale-dot cyan reveal-fade" data-t="3100" cx="980" cy="20" r="5"/>
+          </svg>
+        </div>
+      </div>
+      <p class="caption reveal" data-t="3500">O logaritmo transforma grandes diferenças em uma escala compreensível.</p>
+    </div>
+  </section>
+
+  <!-- ============================================================ SLIDE 4 — DIA A DIA ============================================================ -->
+  <section class="slide" id="slide-4" data-index="4">
+    <div class="slide-inner">
+      <div class="net-wrap">
+        <svg class="net-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="lineGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#3d6bff"/>
+              <stop offset="1" stop-color="#2fe6cf"/>
+            </linearGradient>
+          </defs>
+          <line class="net-line" data-draw data-draw-dur="650" data-t="500" x1="50" y1="50" x2="14" y2="14"/>
+          <line class="net-line" data-draw data-draw-dur="650" data-t="950" x1="50" y1="50" x2="86" y2="14"/>
+          <line class="net-line" data-draw data-draw-dur="650" data-t="1400" x1="50" y1="50" x2="14" y2="86"/>
+          <line class="net-line" data-draw data-draw-dur="650" data-t="1850" x1="50" y1="50" x2="86" y2="86"/>
+        </svg>
+        <div class="net-center reveal-pop" data-t="150">LOGARITMOS</div>
+        <div class="net-node net-node--tl reveal-scale" data-t="550"><span class="net-emoji">🔊</span><span class="net-label">SOM</span></div>
+        <div class="net-node net-node--tr reveal-scale" data-t="1000"><span class="net-emoji">🌎</span><span class="net-label">TERREMOTOS</span></div>
+        <div class="net-node net-node--bl reveal-scale" data-t="1450"><span class="net-emoji">🧪</span><span class="net-label">pH</span></div>
+        <div class="net-node net-node--br reveal-scale" data-t="1900"><span class="net-emoji">💰</span><span class="net-label">FINANÇAS</span></div>
+      </div>
+      <p class="caption reveal" data-t="2450">Você provavelmente já encontrou um logaritmo sem perceber.</p>
+    </div>
+  </section>
+
+  <!-- ============================================================ SLIDE 5 — ÁUDIO ============================================================ -->
+  <section class="slide" id="slide-5" data-index="5">
+    <div class="slide-inner">
+      <h2 class="title reveal" data-t="0">O som não é percebido de forma linear</h2>
+      <div class="wave-wrap">
+        <svg class="wave-svg" viewBox="0 0 800 160">
+          <g class="wave-group reveal-y" data-t="700">
+            <path class="wave-path" data-draw data-draw-dur="1400" data-t="300"
+              d="M0 80 C 40 20, 80 20, 120 80 C 160 140, 200 140, 240 80 C 280 20, 320 20, 360 80 C 400 140, 440 140, 480 80 C 520 20, 560 20, 600 80 C 640 140, 680 140, 720 80 C 750 40, 780 40, 800 80" />
+          </g>
+        </svg>
+      </div>
+      <div class="db-row">
+        <span class="db-tick reveal-scale" data-t="700">20<small>dB</small></span>
+        <span class="db-tick reveal-scale" data-t="1000">40<small>dB</small></span>
+        <span class="db-tick reveal-scale" data-t="1300">60<small>dB</small></span>
+        <span class="db-tick reveal-scale" data-t="1600">80<small>dB</small></span>
+        <span class="db-tick reveal-scale" data-t="1900">100<small>dB</small></span>
+      </div>
+      <div class="db-label-wrap">
+        <h3 class="mega reveal-pop cyan-text" data-t="2300" style="font-size:clamp(1.8rem,4vw,3rem);">DECIBEL</h3>
+        <p class="sub-label reveal" data-t="2650">Escala logarítmica</p>
+      </div>
+      <p class="caption reveal" data-t="3050">O logaritmo ajuda a representar grandes variações de intensidade sonora.</p>
+    </div>
+  </section>
+
+  <!-- ============================================================ SLIDE 6 — CIÊNCIA E NATUREZA ============================================================ -->
+  <section class="slide" id="slide-6" data-index="6">
+    <div class="slide-inner">
+      <h2 class="title reveal" data-t="0" style="margin-bottom:2.2rem;">Logaritmos na natureza</h2>
+      <div class="science-grid">
+        <div class="science-col">
+          <p class="col-label reveal" data-t="200">Terremotos</p>
+          <div class="mag-row">
+            <span class="mag-num reveal-scale" data-t="400">6</span>
+            <span class="mag-vs reveal-fade" data-t="600">vs</span>
+            <span class="mag-num mag-num--big reveal-scale" data-t="700">7</span>
+          </div>
+          <svg class="seismic" viewBox="0 0 300 60">
+            <path class="s6" data-draw data-draw-dur="700" data-t="1000" d="M0 30 q10 -6 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0" />
+            <path class="s7" data-draw data-draw-dur="700" data-t="1200" d="M0 30 q10 -22 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0" />
+          </svg>
+          <p class="energy-line reveal-pop" data-t="1700">≈ 31,6× <span style="color:var(--white);font-size:.6em;">mais energia</span></p>
+          <p class="micro-note reveal" data-t="2200">+1 na escala ≈ 10× na amplitude das ondas</p>
+        </div>
+        <div class="science-col">
+          <p class="col-label reveal" data-t="2600">pH</p>
+          <h3 class="formula reveal-scale" data-t="2800">pH = −log[H⁺]</h3>
+          <div class="ph-bar-wrap reveal-fade" data-t="3100">
+            <span class="ph-marker" style="left:14.3%">limão</span>
+            <span class="ph-marker" style="left:50%">água</span>
+            <span class="ph-marker" style="left:67.9%">sabonete</span>
+            <div class="ph-bar"></div>
+            <div class="ph-ticks"><span>0</span><span>7</span><span>14</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ SLIDE 7 — FINANÇAS ============================================================ -->
+  <section class="slide" id="slide-7" data-index="7">
+    <div class="slide-inner">
+      <h2 class="title reveal" data-t="0">Quanto tempo até o dinheiro crescer?</h2>
+      <div class="money-stage">
+        <svg class="growth-curve" viewBox="0 0 640 200" preserveAspectRatio="none">
+          <path data-draw data-draw-dur="2200" data-t="300" d="M10 190 C 200 186 420 150 630 20" />
+        </svg>
+        <div class="money-stack">
+          <span class="money-step reveal-scale" data-t="300">R$ 100</span>
+          <span class="money-step reveal-scale" data-t="900">R$ 200</span>
+          <span class="money-step reveal-scale" data-t="1500">R$ 400</span>
+          <span class="money-step reveal-scale" data-t="2100">R$ 800</span>
+        </div>
+      </div>
+      <p class="tag reveal" data-t="2550">Juros compostos</p>
+      <p class="caption reveal" data-t="2900">O logaritmo pode descobrir o tempo necessário para atingir uma meta.</p>
+      <p class="teaser reveal-pop" data-t="3350">3 anos</p>
+    </div>
+  </section>
+
+  <!-- ============================================================ SLIDE 8 — DEMONSTRAÇÃO ============================================================ -->
+  <section class="slide" id="slide-8" data-index="8">
+    <div class="slide-inner">
+      <h2 class="title reveal" data-t="0" style="margin-bottom:1rem;">Vamos fazer a conta</h2>
+      <p class="problem reveal" data-t="200">R$100 dobram a cada ano. Em quantos anos chegamos a R$800?</p>
+      <div class="calc-layout">
+        <div class="calc-main">
+          <div class="eq-stack">
+            <div class="eq-line reveal-scale" data-t="700"  data-t-out="1550">100 · 2ˣ = 800</div>
+            <div class="eq-line reveal-scale" data-t="1600" data-t-out="2350">2ˣ = 8</div>
+            <div class="eq-line reveal-scale" data-t="2400" data-t-out="3150">log₂(8) = x</div>
+            <div class="eq-line reveal-scale" data-t="3200" data-t-out="3950">2³ = 8</div>
+            <div class="eq-result reveal-pop" data-t="4000">x = <span data-t="4000" data-count data-count-target="3" data-count-decimals="0" data-count-dur="600">0</span> anos</div>
+          </div>
+        </div>
+        <div class="calc-side">
+          <div class="timeline-item reveal-x" data-t="700"><span>Ano 0</span><b>R$100</b></div>
+          <div class="timeline-item reveal-x" data-t="1600"><span>Ano 1</span><b>R$200</b></div>
+          <div class="timeline-item reveal-x" data-t="2400"><span>Ano 2</span><b>R$400</b></div>
+          <div class="timeline-item reveal-x" data-t="3200"><span>Ano 3</span><b>R$800</b></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ SLIDE 9 — VANTAGENS ============================================================ -->
+  <section class="slide" id="slide-9" data-index="9">
+    <div class="slide-inner">
+      <h2 class="title reveal" data-t="0">Por que usar logaritmos?</h2>
+      <div class="adv-grid">
+        <div class="adv-card reveal-scale" data-t="400">
+          <span class="adv-num">01</span>
+          <h3 class="adv-title">Simplificam</h3>
+          <p class="adv-sub">Cálculos muito grandes ou pequenos.</p>
+        </div>
+        <div class="adv-card reveal-scale" data-t="900">
+          <span class="adv-num">02</span>
+          <h3 class="adv-title">Comprimem</h3>
+          <p class="adv-sub">Escalas gigantescas.</p>
+          <div class="compress-visual">
+            <span class="big-n"   data-t="1100" data-t-out="1500">1 000 000</span>
+            <span class="small-n" data-t="1550">6</span>
+          </div>
+        </div>
+        <div class="adv-card reveal-scale" data-t="1900">
+          <span class="adv-num">03</span>
+          <h3 class="adv-title">Revelam</h3>
+          <p class="adv-sub">Padrões e relações difíceis de enxergar.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ SLIDE 10 — DESAFIO ============================================================ -->
+  <section class="slide" id="slide-10" data-index="10">
+    <div class="slide-inner">
+      <h2 class="title reveal" data-t="0">Mas existe um desafio…</h2>
+      <div class="challenge-stack">
+        <div class="shock-rings" data-t="2050"><span class="ring"></span><span class="ring ring2"></span></div>
+        <div class="challenge-a" data-t="400" data-t-out="1850">
+          <span class="mag-compare">6 <span class="arrow">→</span> 7</span>
+          <span class="plus-one">+1</span>
+        </div>
+        <div class="challenge-b reveal-pop" data-t="2050">
+          <span class="mega electric-text" style="font-size:clamp(2.2rem,5.6vw,4.6rem);">≈ 31,6×</span>
+          <span class="sub-label">mais energia</span>
+        </div>
+      </div>
+      <p class="caption reveal" data-t="2950">Uma pequena diferença numérica pode representar uma diferença física enorme.</p>
+    </div>
+  </section>
+
+  <!-- ============================================================ SLIDE 11 — CONCLUSÃO ============================================================ -->
+  <section class="slide" id="slide-11" data-index="11">
+    <div class="slide-inner">
+      <h2 class="title reveal" data-t="0" style="margin-bottom:1.6rem;">Logaritmos estão mais perto do que parecem</h2>
+      <div class="net-wrap" style="width:min(42vh,42vw);">
+        <svg class="net-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+          <line class="net-line" data-draw data-draw-dur="600" data-t="400" x1="50" y1="50" x2="14" y2="14"/>
+          <line class="net-line" data-draw data-draw-dur="600" data-t="750" x1="50" y1="50" x2="86" y2="14"/>
+          <line class="net-line" data-draw data-draw-dur="600" data-t="1100" x1="50" y1="50" x2="14" y2="86"/>
+          <line class="net-line" data-draw data-draw-dur="600" data-t="1450" x1="50" y1="50" x2="86" y2="86"/>
+        </svg>
+        <div class="net-center reveal-pop" data-t="1750" style="font-size:clamp(.85rem,1.8vw,1.15rem);">LOGARITMO</div>
+        <div class="net-node net-node--tl reveal-scale" data-t="400"><span class="net-emoji">🔊</span><span class="net-label">SOM</span></div>
+        <div class="net-node net-node--tr reveal-scale" data-t="750"><span class="net-emoji">🌎</span><span class="net-label">TERREMOTOS</span></div>
+        <div class="net-node net-node--bl reveal-scale" data-t="1100"><span class="net-emoji">🧪</span><span class="net-label">pH</span></div>
+        <div class="net-node net-node--br reveal-scale" data-t="1450"><span class="net-emoji">💰</span><span class="net-label">FINANÇAS</span></div>
+      </div>
+      <p class="outro-line reveal" data-t="2200">Uma ferramenta matemática para entender um mundo de proporções gigantescas.</p>
+      <p class="thanks reveal-pop" data-t="2750">Obrigado pela atenção!</p>
+    </div>
+  </section>
+
+</div>
+
+<div id="chrome">
+  <button id="fsBtn" aria-label="Alternar tela cheia" title="Tela cheia (F11)">⛶</button>
+  <div id="navPill">
+    <button id="prevBtn" aria-label="Slide anterior">‹</button>
+    <span id="counter">01 / 11</span>
+    <button id="nextBtn" aria-label="Próximo slide">›</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var deck = document.getElementById('deck');
+  var slides = Array.prototype.slice.call(deck.querySelectorAll('.slide'));
+  var total = slides.length;
+  var current = 0;
+  var isNavigating = false;
+  var activeTimers = [];
+
+  var counterEl = document.getElementById('counter');
+  var prevBtn = document.getElementById('prevBtn');
+  var nextBtn = document.getElementById('nextBtn');
+  var fsBtn = document.getElementById('fsBtn');
+
+  function pad(n){ return n < 10 ? '0' + n : '' + n; }
+
+  function updateChrome(){
+    counterEl.textContent = pad(current + 1) + ' / ' + pad(total);
+    prevBtn.disabled = current === 0;
+    nextBtn.disabled = current === total - 1;
+  }
+
+  function clearTimers(){
+    activeTimers.forEach(function(id){ clearTimeout(id); });
+    activeTimers = [];
+  }
+
+  function resetDraw(el){
+    try{
+      var len = el.getTotalLength ? el.getTotalLength() : 0;
+      if(!len) return;
+      el.style.transition = 'none';
+      el.style.strokeDasharray = len;
+      el.style.strokeDashoffset = len;
+    }catch(e){ /* not yet measurable */ }
+  }
+
+  function animateDraw(el, dur){
+    try{
+      var len = el.getTotalLength();
+      el.style.transition = 'stroke-dashoffset ' + dur + 'ms cubic-bezier(.16,.8,.24,1)';
+      requestAnimationFrame(function(){
+        requestAnimationFrame(function(){ el.style.strokeDashoffset = 0; });
+      });
+    }catch(e){}
+  }
+
+  function animateCount(el){
+    var target = parseFloat(el.dataset.countTarget);
+    var dur = parseInt(el.dataset.countDur, 10) || 900;
+    var decimals = parseInt(el.dataset.countDecimals, 10) || 0;
+    var start = performance.now();
+    function tick(now){
+      var p = Math.min(1, (now - start) / dur);
+      var eased = 1 - Math.pow(1 - p, 3);
+      var val = target * eased;
+      el.textContent = val.toFixed(decimals).replace('.', ',');
+      if(p < 1){ requestAnimationFrame(tick); }
+      else { el.textContent = target.toFixed(decimals).replace('.', ','); }
+    }
+    requestAnimationFrame(tick);
+  }
+
+  function resetSlide(slideEl){
+    slideEl.querySelectorAll('[data-t]').forEach(function(el){ el.classList.remove('show'); });
+    slideEl.querySelectorAll('[data-draw]').forEach(function(el){ resetDraw(el); });
+    slideEl.querySelectorAll('[data-count]').forEach(function(el){ el.textContent = '0'; });
+  }
+
+  function playSlide(slideEl){
+    clearTimers();
+    resetSlide(slideEl);
+    void slideEl.offsetWidth; // force reflow so reset is committed before scheduling
+
+    var showEls = slideEl.querySelectorAll('[data-t]');
+    showEls.forEach(function(el){
+      var t = parseInt(el.dataset.t, 10) || 0;
+      var id = setTimeout(function(){ el.classList.add('show'); }, t);
+      activeTimers.push(id);
+    });
+
+    var outEls = slideEl.querySelectorAll('[data-t-out]');
+    outEls.forEach(function(el){
+      var t = parseInt(el.dataset.tOut, 10);
+      if(isNaN(t)) return;
+      var id = setTimeout(function(){ el.classList.remove('show'); }, t);
+      activeTimers.push(id);
+    });
+
+    var drawEls = slideEl.querySelectorAll('[data-draw]');
+    drawEls.forEach(function(el){
+      var t = parseInt(el.dataset.t, 10) || 0;
+      var dur = parseInt(el.dataset.drawDur, 10) || 1200;
+      var id = setTimeout(function(){ animateDraw(el, dur); }, t);
+      activeTimers.push(id);
+    });
+
+    var countEls = slideEl.querySelectorAll('[data-count]');
+    countEls.forEach(function(el){
+      var t = parseInt(el.dataset.t, 10) || 0;
+      var id = setTimeout(function(){ animateCount(el); }, t + 80);
+      activeTimers.push(id);
+    });
+  }
+
+  function goTo(newIndex, direction){
+    if(newIndex < 0 || newIndex >= total || newIndex === current || isNavigating) return;
+    isNavigating = true;
+
+    var oldEl = slides[current];
+    var newEl = slides[newIndex];
+
+    oldEl.style.setProperty('--dir', direction > 0 ? '-40px' : '40px');
+    oldEl.classList.remove('active');
+
+    newEl.style.setProperty('--dir', direction > 0 ? '40px' : '-40px');
+    void newEl.offsetWidth;
+    newEl.classList.add('active');
+
+    current = newIndex;
+    updateChrome();
+    playSlide(newEl);
+
+    setTimeout(function(){ isNavigating = false; }, 700);
+  }
+
+  function next(){ goTo(current + 1, 1); }
+  function prev(){ goTo(current - 1, -1); }
+
+  // ---- interactions ----
+  document.addEventListener('click', function(e){
+    if(e.target.closest('#chrome')) return;
+    next();
+  });
+
+  prevBtn.addEventListener('click', function(e){ e.stopPropagation(); prev(); });
+  nextBtn.addEventListener('click', function(e){ e.stopPropagation(); next(); });
+
+  document.addEventListener('keydown', function(e){
+    if(['ArrowRight','ArrowDown','PageDown',' '].indexOf(e.key) !== -1){
+      e.preventDefault(); next();
+    } else if(['ArrowLeft','ArrowUp','PageUp'].indexOf(e.key) !== -1){
+      e.preventDefault(); prev();
+    } else if(e.key === 'Home'){
+      e.preventDefault(); goTo(0, -1);
+    } else if(e.key === 'End'){
+      e.preventDefault(); goTo(total - 1, 1);
+    }
+  });
+
+  function isFullscreen(){
+    return !!(document.fullscreenElement || document.webkitFullscreenElement);
+  }
+  function toggleFullscreen(){
+    var el = document.documentElement;
+    if(!isFullscreen()){
+      (el.requestFullscreen || el.webkitRequestFullscreen || function(){}).call(el);
+    } else {
+      (document.exitFullscreen || document.webkitExitFullscreen || function(){}).call(document);
+    }
+  }
+  fsBtn.addEventListener('click', function(e){ e.stopPropagation(); toggleFullscreen(); });
+  document.addEventListener('fullscreenchange', function(){
+    fsBtn.textContent = isFullscreen() ? '⤢' : '⛶';
+  });
+
+  // ---- ambient particles ----
+  (function initParticles(){
+    var wrap = document.getElementById('bg-particles');
+    var positions = [
+      [6,14],[92,10],[14,82],[88,78],[48,6],[52,94],[8,50],[94,46],
+      [30,24],[70,20],[24,70],[76,72],[40,88],[60,12]
+    ];
+    positions.forEach(function(pos, i){
+      var d = document.createElement('div');
+      d.className = 'particle';
+      var size = 2 + (i % 3);
+      d.style.left = pos[0] + 'vw';
+      d.style.top = pos[1] + 'vh';
+      d.style.width = size + 'px';
+      d.style.height = size + 'px';
+      d.style.background = (i % 2 === 0) ? 'var(--electric-soft)' : 'var(--cyan-soft)';
+      d.style.opacity = (0.15 + (i % 4) * 0.06).toFixed(2);
+      d.style.animationDuration = (6 + (i % 5) * 1.3).toFixed(1) + 's';
+      d.style.animationDelay = (i * 0.35).toFixed(1) + 's';
+      wrap.appendChild(d);
+    });
+  })();
+
+  // ---- init ----
+  slides.forEach(function(s){ resetSlide(s); s.style.setProperty('--dir', '40px'); });
+  slides[0].classList.add('active');
+  slides[0].style.setProperty('--dir', '0px');
+  updateChrome();
+  setTimeout(function(){ playSlide(slides[0]); }, 120);
+
+})();
+</script>
+</body>
+</html>
